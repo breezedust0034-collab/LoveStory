@@ -1,0 +1,2 @@
+将你的纪念照片放在这个文件夹里，然后在 js/data.js 中配置图片路径即可。
+例如：assets/images/photo1.jpg

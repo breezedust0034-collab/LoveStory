@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="小梁 & Ting 的纪念日历 - 记录每一个特别的日子">
+  <title>小梁 & Ting 的纪念日历</title>
+
+  <link rel="stylesheet" href="lib/swiper-bundle.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .gsap-wait{opacity:0}
+  </style>
+
+  <script src="lib/fullcalendar.min.js"></script>
+  <script src="lib/swiper-bundle.min.js" defer></script>
+
+  <script src="js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+</head>
+<body>
+  <canvas id="starfield" class="gsap-wait"></canvas>
+  <div class="bg-orbs gsap-wait">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="petals-container" id="petals-container"></div>
+
+  <div class="page-container gsap-wait">
+    <header class="hero-header">
+      <h1 class="main-title" id="main-title">
+        <span class="name-couple">
+          <span class="name-art name-handwriting">小梁</span>
+          <span class="name-amp">&</span>
+          <span class="name-art name-handwriting">Ting</span>
+        </span>
+        <span class="title-sub">的纪念日历</span>
+      </h1>
+      <p class="sub-title">每一个特别的日子，都值得被温柔以待</p>
+      <div class="days-together-inline">
+        <svg class="days-heart-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span class="days-label">在一起</span>
+        <span class="days-count" id="days-together-count">0</span>
+        <span class="days-suffix">天</span>
+      </div>
+      <div class="hero-line"></div>
+    </header>
+
+    <nav class="mode-switcher">
+      <button class="mode-btn active" data-mode="slideshow">
+        <span class="mode-btn-indicator"></span>
+        <svg class="mode-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+        <span class="mode-btn-label">幻灯片</span>
+      </button>
+      <button class="mode-btn" data-mode="calendar">
+        <span class="mode-btn-indicator"></span>
+        <svg class="mode-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="mode-btn-label">日历</span>
+      </button>
+    </nav>
+
+    <main>
+      <section id="slideshow-container" class="mode-panel active">
+        <div class="slideshow-card">
+          <div class="slideshow-card-glow"></div>
+          <div class="slideshow-progress">
+            <span class="progress-fraction"><span id="slide-current">1</span><span class="progress-sep"> / </span><span id="slide-total">1</span></span>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="slide-progress-bar"></div>
+            </div>
+          </div>
+
+          <div class="slideshow-body" id="slideshow-body">
+            <div class="slide-meta">
+              <span class="slide-date" id="slide-date"></span>
+            </div>
+            <h2 class="slide-title" id="slide-title"></h2>
+            <p class="slide-content" id="slide-content"></p>
+            <div class="slide-images" id="slide-images">
+              <div class="swiper" id="slide-swiper">
+                <div class="swiper-wrapper" id="slide-swiper-wrapper"></div>
+                <div class="swiper-pagination" id="slide-swiper-pagination"></div>
+                <div class="swiper-button-prev" id="slide-swiper-prev"></div>
+                <div class="swiper-button-next" id="slide-swiper-next"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slideshow-controls">
+            <button class="slide-ctrl-btn" id="slide-prev" aria-label="上一个">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="slide-ctrl-btn play-btn" id="slide-play" aria-label="播放/暂停">
+              <svg id="play-icon" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              <svg id="pause-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>
+            </button>
+            <button class="slide-ctrl-btn" id="slide-next" aria-label="下一个">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+          <div class="slideshow-dots" id="slide-dots"></div>
+        </div>
+      </section>
+
+      <section id="calendar-container" class="mode-panel">
+        <div class="calendar-glass">
+          <div id="calendar" role="application" aria-label="纪念日历"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/gsap-animations.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

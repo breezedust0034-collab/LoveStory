@@ -10,20 +10,66 @@ var isPlaying = false;
 var playTimer = null;
 var PLAY_INTERVAL = 5000;
 var isTransitioning = false;
+var SITE_PASSWORD = '0411';
 
 document.addEventListener('DOMContentLoaded', function () {
-  initSlideKeys();
-  initModeSwitcher();
-  initSlideshow();
-  initCalendar();
-  bindGlobalEscKey();
-  bindGlobalKeyboard();
-  initStarfield();
-  initPetals();
-  initTitleAnimation();
-  initRippleEffects();
-  initDaysTogether();
+  initPasswordCheck();
 });
+
+function initPasswordCheck() {
+  var overlay = document.getElementById('password-overlay');
+  var input = document.getElementById('password-input');
+  var submitBtn = document.getElementById('password-submit');
+  var errorMsg = document.getElementById('password-error');
+
+  if (!overlay || !input) return;
+
+  input.focus();
+
+  function checkPassword() {
+    if (input.value === SITE_PASSWORD) {
+      overlay.classList.add('hidden');
+      input.blur();
+      setTimeout(function () {
+        overlay.style.display = 'none';
+        initSlideKeys();
+        initModeSwitcher();
+        initSlideshow();
+        initCalendar();
+        bindGlobalEscKey();
+        bindGlobalKeyboard();
+        initStarfield();
+        initPetals();
+        initTitleAnimation();
+        initRippleEffects();
+        initDaysTogether();
+      }, 800);
+    } else {
+      errorMsg.textContent = '密码不正确，再试一次吧';
+      input.classList.add('error');
+      input.value = '';
+      input.focus();
+      setTimeout(function () {
+        input.classList.remove('error');
+        errorMsg.textContent = '';
+      }, 2000);
+    }
+  }
+
+  submitBtn.addEventListener('click', checkPassword);
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      checkPassword();
+    }
+  });
+
+  input.addEventListener('input', function () {
+    if (input.value.length === 4) {
+      setTimeout(checkPassword, 300);
+    }
+  });
+}
 
 function formatDateKey(date) {
   var y = date.getFullYear();

@@ -701,7 +701,8 @@ body {
   line-height: 2.1;
   white-space: pre-line;
   margin-bottom: 24px;
-  max-width: 520px;
+  max-width: 720px;
+  width: 100%;
 }
 
 .slide-images {

@@ -43,6 +43,7 @@ function initPasswordCheck() {
         initTitleAnimation();
         initRippleEffects();
         initDaysTogether();
+        initDock();
       }, 800);
     } else {
       errorMsg.textContent = '密码不正确，再试一次吧';
@@ -125,12 +126,15 @@ function switchMode(mode) {
     document.getElementById('slideshow-container').classList.add('active');
     stopPlay();
     renderSlide(slideIndex);
+    document.body.classList.remove('calendar-mode');
   } else {
     document.getElementById('calendar-container').classList.add('active');
     stopPlay();
     if (calendarInstance) {
       calendarInstance.updateSize();
     }
+    document.body.classList.add('calendar-mode');
+    closeDock();
   }
 }
 
@@ -196,6 +200,8 @@ function renderSlide(index) {
   dots.forEach(function (dot, i) {
     dot.classList.toggle('active', i === index);
   });
+
+  updateDockActive(index);
 
   renderSlideImages(data);
 }
@@ -1050,3 +1056,215 @@ document.addEventListener('keydown', function (e) {
     closeImageLightbox();
   }
 });
+
+/* ===== Dock 抽屉式故事导航 ===== */
+var dockState = {
+  initialized: false,
+  open: false,
+  items: [],
+  rafId: null,
+  lastMouseX: -1
+};
+
+function initDock() {
+  if (dockState.initialized) return;
+  var handle = document.getElementById('dock-handle');
+  var overlay = document.getElementById('dock-overlay');
+  var closeBtn = document.getElementById('dock-close');
+  var track = document.getElementById('dock-track');
+  if (!handle || !overlay || !track) return;
+
+  buildDockItems(track);
+
+  handle.addEventListener('click', function () { openDock(); });
+  handle.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDock(); }
+  });
+
+  closeBtn.addEventListener('click', function () { closeDock(); });
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeDock();
+  });
+
+  // 鼠标滚轮转横向滚动
+  track.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      track.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  // 鱼眼放大：鼠标移动时计算每个 item 的缩放
+  track.addEventListener('mousemove', function (e) {
+    dockState.lastMouseX = e.clientX;
+    if (dockState.rafId) return;
+    dockState.rafId = requestAnimationFrame(function () {
+      dockState.rafId = null;
+      applyMagnification(dockState.lastMouseX);
+    });
+  });
+  track.addEventListener('mouseleave', function () {
+    resetMagnification();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && dockState.open) closeDock();
+  });
+
+  dockState.initialized = true;
+
+  // 首次初始化后同步当前高亮
+  updateDockActive(slideIndex);
+}
+
+function buildDockItems(track) {
+  track.innerHTML = '';
+  dockState.items = [];
+
+  // 首尾留白占位，让首尾条目也能滚到中心
+  var padBefore = document.createElement('div');
+  padBefore.className = 'dock-track-pad';
+  track.appendChild(padBefore);
+
+  slideKeys.forEach(function (dateStr, idx) {
+    var data = travelData[dateStr];
+    var item = document.createElement('button');
+    item.className = 'dock-item';
+    item.type = 'button';
+    item.setAttribute('data-index', idx);
+    item.setAttribute('aria-label', formatChineseDate(dateStr) + ' ' + data.title);
+
+    var hasImg = data.images && data.images.length > 0;
+    if (hasImg) {
+      var img = document.createElement('img');
+      img.src = data.images[0];
+      img.alt = data.title;
+      img.loading = 'lazy';
+      img.onerror = function () {
+        item.classList.add('is-placeholder');
+        img.remove();
+        var ph = document.createElement('span');
+        ph.textContent = (idx + 1);
+        item.appendChild(ph);
+      };
+      item.appendChild(img);
+    } else {
+      item.classList.add('is-placeholder');
+      var ph = document.createElement('span');
+      ph.textContent = (idx + 1);
+      item.appendChild(ph);
+    }
+
+    var tip = document.createElement('div');
+    tip.className = 'dock-tip';
+    var tipDate = document.createElement('span');
+    tipDate.textContent = formatChineseDate(dateStr);
+    var tipTitle = document.createElement('strong');
+    tipTitle.textContent = data.title;
+    tip.appendChild(tipTitle);
+    tip.appendChild(tipDate);
+    item.appendChild(tip);
+
+    item.addEventListener('click', function () {
+      var i = parseInt(this.getAttribute('data-index'), 10);
+      goToSlide(i);
+      var self = this;
+      setTimeout(function () {
+        closeDock();
+        self.blur();
+      }, 600);
+    });
+
+    track.appendChild(item);
+    dockState.items.push(item);
+  });
+
+  var padAfter = document.createElement('div');
+  padAfter.className = 'dock-track-pad';
+  track.appendChild(padAfter);
+}
+
+function openDock() {
+  var overlay = document.getElementById('dock-overlay');
+  var handle = document.getElementById('dock-handle');
+  if (!overlay) return;
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+  if (handle) handle.classList.add('hidden');
+  dockState.open = true;
+  // 级联弹入：等面板动画起步后，逐个 stagger
+  var items = dockState.items;
+  if (window.gsap && items.length) {
+    gsap.fromTo(items,
+      { y: 24, opacity: 0, scale: 0.6 },
+      { y: 0, opacity: 1, scale: 1, duration: 0.42, stagger: 0.018, ease: 'back.out(1.7)', delay: 0.12 }
+    );
+  }
+  // 自动把当前条目居中
+  setTimeout(function () { centerDockItem(slideIndex); }, 220);
+}
+
+function closeDock() {
+  var overlay = document.getElementById('dock-overlay');
+  var handle = document.getElementById('dock-handle');
+  if (!overlay || !dockState.open) return;
+  overlay.classList.remove('open');
+  overlay.setAttribute('aria-hidden', 'true');
+  if (handle) handle.classList.remove('hidden');
+  dockState.open = false;
+  resetMagnification();
+}
+
+function updateDockActive(index) {
+  if (!dockState.initialized) return;
+  dockState.items.forEach(function (it, i) {
+    it.classList.toggle('active', i === index);
+  });
+  if (dockState.open) centerDockItem(index);
+}
+
+function centerDockItem(index) {
+  var track = document.getElementById('dock-track');
+  var item = dockState.items[index];
+  if (!track || !item) return;
+  // 优先用 scrollIntoView（自带平滑），fallback 手动计算
+  try {
+    item.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  } catch (e) {
+    var trackRect = track.getBoundingClientRect();
+    var itemRect = item.getBoundingClientRect();
+    var offset = (itemRect.left - trackRect.left) - (trackRect.width / 2) + (itemRect.width / 2);
+    track.scrollLeft += offset;
+  }
+}
+
+function applyMagnification(mouseX) {
+  var items = dockState.items;
+  if (!items.length) return;
+  var maxScale = 1.55;
+  var influence = 110; // 影响半径 px
+  items.forEach(function (item) {
+    var rect = item.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var dx = Math.abs(cx - mouseX);
+    var t = Math.max(0, 1 - dx / influence);
+    // 平滑曲线（余弦）
+    var scale = 1 + (maxScale - 1) * (0.5 - 0.5 * Math.cos(t * Math.PI));
+    var ty = -(scale - 1) * 14; // 向上抬一点
+    if (window.gsap) {
+      gsap.to(item, { scale: scale, y: ty, duration: 0.18, ease: 'power2.out', overwrite: 'auto' });
+    } else {
+      item.style.transform = 'translateY(' + ty + 'px) scale(' + scale + ')';
+    }
+  });
+}
+
+function resetMagnification() {
+  var items = dockState.items;
+  if (!items.length) return;
+  if (window.gsap) {
+    gsap.to(items, { scale: 1, y: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
+  } else {
+    items.forEach(function (item) { item.style.transform = ''; });
+  }
+}
